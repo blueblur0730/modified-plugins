@@ -287,9 +287,13 @@ void ShowSelectedObjectiveMenu(int client, const char[] info, const char[] name)
     Format(buffer, sizeof(buffer), "%T", "Menu_IsEndObjective", client, isend ? "Yes" : "No", client);
     submenu.AddItem("is_end", buffer, ITEMDRAW_DISABLED);
 
-    obj._sObjectiveBoundaryName.ToCharArray(buffer, sizeof(buffer));
-    Format(buffer, sizeof(buffer), "%T", "Menu_ObjectiveBoundaryName", client, buffer);
-    submenu.AddItem("boundary", buffer, ITEMDRAW_DISABLED);
+    Stringt boundary_name = obj._sObjectiveBoundaryName;
+    if (!boundary_name.IsNull())
+    {
+        boundary_name.ToCharArray(buffer, sizeof(buffer));
+        Format(buffer, sizeof(buffer), "%T", "Menu_ObjectiveBoundaryName", client, buffer);
+        submenu.AddItem("boundary", buffer, ITEMDRAW_DISABLED);
+    }
 
     ObjectiveBoundary boundary = obj.GetObjectiveBoundary();
     if (!boundary.IsNull())
@@ -383,14 +387,10 @@ void ShowSelectedAntiObjectiveMenu(int client, const char[] info, const char[] n
     Format(buffer, sizeof(buffer), "%T", "Menu_EntityCount", client, entity_count);
     submenu.AddItem("entity_count", buffer, ITEMDRAW_DISABLED);
 
-    obj._sObjectiveBoundaryName.ToCharArray(buffer, sizeof(buffer));
-    Format(buffer, sizeof(buffer), "%T", "Menu_ObjectiveBoundaryName", client, buffer);
-    submenu.AddItem("boundary", buffer, ITEMDRAW_DISABLED);
-
     Stringt boundary_name = obj._sObjectiveBoundaryName;
     if (!boundary_name.IsNull())
     {
-        obj._sObjectiveBoundaryName.ToCharArray(buffer, sizeof(buffer));
+        boundary_name.ToCharArray(buffer, sizeof(buffer));
         Format(buffer, sizeof(buffer), "%T", "Menu_ObjectiveBoundaryName", client, buffer);
         submenu.AddItem("boundary", buffer, ITEMDRAW_DISABLED);
     }
