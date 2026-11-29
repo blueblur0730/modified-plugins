@@ -644,7 +644,7 @@ void SelectedObjectiveMenuHandler(Menu menu, MenuAction action, int client, int 
                     Stringt name = entities.Get(i - 1);
                     name.ToCharArray(buffer, sizeof(buffer));
 
-                    int entity = FindEntityByTargetName(buffer);
+                    int entity = FindEntityByTargetName(-1, buffer);
                     if (!IsValidEntity(entity))
                         continue;
 
