@@ -39,7 +39,7 @@ void Timer_StartFirstMissionMixmap(Handle timer)
 	g_hMapChapterNames.GetString(sMap, sMissionName, sizeof(sMissionName));
 
 #if REQUIRE_LOG4SP
-	g_hLogger.InfoEx("### Starting Mixmap with %s", sMissionName);
+	g_hLogger.InfoF("### Starting Mixmap with %s", sMissionName);
 #else
 	g_hLogger.info("### Starting Mixmap with %s", sMissionName);
 #endif
@@ -61,7 +61,7 @@ void Timer_StartFirstMapMixmap(Handle timer)
 	g_hArrayPools.GetString(0, sMap, sizeof(sMap));
 
 #if REQUIRE_LOG4SP
-	g_hLogger.InfoEx("### Starting Mixmap with %s", sMap);
+	g_hLogger.InfoF("### Starting Mixmap with %s", sMap);
 #else
 	g_hLogger.info("### Starting Mixmap with %s", sMap);
 #endif
@@ -166,7 +166,7 @@ void BuildBlackList(int client)
 				{
 					kv.deleteThis();
 #if REQUIRE_LOG4SP
-					g_hLogger.WarnEx("Reached limit of %d blacklisted maps. Abort the rest.", g_hCvar_BlackListLimit.IntValue);
+					g_hLogger.WarnF("Reached limit of %d blacklisted maps. Abort the rest.", g_hCvar_BlackListLimit.IntValue);
 #else
 					g_hLogger.warning("Reached limit of %d blacklisted maps. Abort the rest.", g_hCvar_BlackListLimit.IntValue);
 #endif
@@ -197,7 +197,7 @@ void BuildBlackList(int client)
 				{
 					kv.deleteThis();
 #if REQUIRE_LOG4SP
-					g_hLogger.WarnEx("Reached limit of %d blacklisted maps. Abort the rest.", g_hCvar_BlackListLimit.IntValue);
+					g_hLogger.WarnF("Reached limit of %d blacklisted maps. Abort the rest.", g_hCvar_BlackListLimit.IntValue);
 #else
 					g_hLogger.warning("Reached limit of %d blacklisted maps. Abort the rest.", g_hCvar_BlackListLimit.IntValue);
 #endif
@@ -213,7 +213,7 @@ void BuildBlackList(int client)
 		{
 			kv.deleteThis();
 #if REQUIRE_LOG4SP
-			g_hLogger.ErrorEx("No keys found in \""... CONFIG_BLACKLIST..."\" on node %s and global filter.", sMode);
+			g_hLogger.ErrorF("No keys found in \""... CONFIG_BLACKLIST..."\" on node %s and global filter.", sMode);
 #else
 			g_hLogger.error("No keys found in \""... CONFIG_BLACKLIST..."\" on node %s and global filter.", sMode);
 #endif
@@ -267,7 +267,7 @@ void LoadFolderFiles(int client)
 		delete g_hArrayPresetNames;
 		delete g_hArrayPresetList;
 #if REQUIRE_LOG4SP
-		g_hLogger.ErrorEx("Failed to open directory \"%s\".", sPath);
+		g_hLogger.ErrorF("Failed to open directory \"%s\".", sPath);
 #else
 		g_hLogger.error("Failed to open directory \"%s\".", sPath);
 #endif
@@ -292,7 +292,7 @@ void LoadFolderFiles(int client)
 		{
 			kv.deleteThis();
 #if REQUIRE_LOG4SP
-			g_hLogger.ErrorEx("Failed to load preset file: \"%s\"", sFilePath);
+			g_hLogger.ErrorF("Failed to load preset file: \"%s\"", sFilePath);
 #else
 			g_hLogger.error("Failed to load preset file: \"%s\"", sFilePath);
 #endif
@@ -328,7 +328,7 @@ void LoadPreset(const char[] sFile, int client)
 		delete g_hArrayPools;
 		delete g_hArraySurvivorSets;
 #if REQUIRE_LOG4SP
-		g_hLogger.ErrorEx("Failed to load preset file: \"%s\"", sFile);
+		g_hLogger.ErrorF("Failed to load preset file: \"%s\"", sFile);
 #else
 		g_hLogger.error("Failed to load preset file: \"%s\"", sFile);
 #endif
@@ -347,7 +347,7 @@ void LoadPreset(const char[] sFile, int client)
 		delete g_hArrayPools;
 		delete g_hArraySurvivorSets;
 #if REQUIRE_LOG4SP
-		g_hLogger.ErrorEx("Failed to find subkey \"gamemode\" in preset file: \"%s\"", sFile);
+		g_hLogger.ErrorF("Failed to find subkey \"gamemode\" in preset file: \"%s\"", sFile);
 #else
 		g_hLogger.error("Failed to find subkey \"gamemode\" in preset file: \"%s\"", sFile);
 #endif
@@ -379,7 +379,7 @@ void LoadPreset(const char[] sFile, int client)
 		delete g_hArrayPools;
 		delete g_hArraySurvivorSets;
 #if REQUIRE_LOG4SP
-		g_hLogger.ErrorEx("Failed to find gamemode \"%s\" in preset file: \"%s\", useBased: \"%d\"", sMode, sFile, iUseBased);
+		g_hLogger.ErrorF("Failed to find gamemode \"%s\" in preset file: \"%s\", useBased: \"%d\"", sMode, sFile, iUseBased);
 #else
 		g_hLogger.error("Failed to find gamemode \"%s\" in preset file: \"%s\", useBased: \"%d\"", sMode, sFile, iUseBased);
 #endif
@@ -394,7 +394,7 @@ void LoadPreset(const char[] sFile, int client)
 		delete g_hArrayPools;
 		delete g_hArraySurvivorSets;
 #if REQUIRE_LOG4SP
-		g_hLogger.ErrorEx("Failed to find subkey \"MapPool\" in preset file: \"%s\"", sFile);
+		g_hLogger.ErrorF("Failed to find subkey \"MapPool\" in preset file: \"%s\"", sFile);
 #else
 		g_hLogger.error("Failed to find subkey \"MapPool\" in preset file: \"%s\"", sFile);
 #endif
@@ -413,7 +413,7 @@ void LoadPreset(const char[] sFile, int client)
 			if (CheckBlackList(sBuffer))
 			{
 #if REQUIRE_LOG4SP
-				g_hLogger.InfoEx("Found map \"%s\" in blacklist.", sBuffer);
+				g_hLogger.InfoF("Found map \"%s\" in blacklist.", sBuffer);
 #else
 				g_hLogger.info("Found map \"%s\" in blacklist.", sBuffer);
 #endif
@@ -427,7 +427,7 @@ void LoadPreset(const char[] sFile, int client)
 		if (!kvMapInfo || kvMapInfo.IsNull())
 		{
 #if REQUIRE_LOG4SP
-			g_hLogger.WarnEx("Failed to find map \"%s\" in gamemode \"%s\".", sBuffer, sMode);
+			g_hLogger.WarnF("Failed to find map \"%s\" in gamemode \"%s\".", sBuffer, sMode);
 #else
 			g_hLogger.warning("Failed to find map \"%s\" in gamemode \"%s\".", sBuffer, sMode);
 #endif
@@ -437,7 +437,7 @@ void LoadPreset(const char[] sFile, int client)
 		if (!kvMissionInfo || kvMissionInfo.IsNull())
 		{
 #if REQUIRE_LOG4SP
-			g_hLogger.WarnEx("Failed to find mission info for map \"%s\" in gamemode \"%s\". kvMissionInfo: %d", sBuffer, sMode, kvMissionInfo);
+			g_hLogger.WarnF("Failed to find mission info for map \"%s\" in gamemode \"%s\". kvMissionInfo: %d", sBuffer, sMode, kvMissionInfo);
 #else
 			g_hLogger.warning("Failed to find mission info for map \"%s\" in gamemode \"%s\". kvMissionInfo: %d", sBuffer, sMode, kvMissionInfo);
 #endif
@@ -455,7 +455,7 @@ void LoadPreset(const char[] sFile, int client)
 		delete g_hArrayPools;
 		delete g_hArraySurvivorSets;
 #if REQUIRE_LOG4SP
-		g_hLogger.ErrorEx("Preset file \"%s\" is empty because all map name is invalid.", sFile);
+		g_hLogger.ErrorF("Preset file \"%s\" is empty because all map name is invalid.", sFile);
 #else
 		g_hLogger.error("Preset file \"%s\" is empty because all map name is invalid.", sFile);
 #endif

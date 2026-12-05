@@ -18,7 +18,11 @@
 #define REQUIRE_LOG4SP 1
 
 #if REQUIRE_LOG4SP
-	#include <log4sp>	 // requires at least log4sp 1.8.0+
+	#include <log4sp>	 // requires at least log4sp 2.0.0+
+
+	#undef	REQUIRE_PLUGIN
+	#include <log4sp/registry>
+	#define REQUIRE_PLUGIN
 #else
 	#include <logger>	// by 夜羽真白 / Sir.P. https://github.com/PencilMario/L4D2-Not0721Here-CoopSvPlugins
 #endif
@@ -86,12 +90,23 @@ public void OnPluginStart()
 	BuildBlackList(-1);
 	LoadFolderFiles(-1);
 	PluginStartInit();
+
+#if !defined LOG4SP_HEADER_ONLY
+	g_hLogger.Info("--- [L4D2] Mixmap " ... PLUGIN_VERSION ... " Loaded. ---");
+#else
+	g_hLogger.Info("--- [L4D2] Mixmap " ... PLUGIN_VERSION ... " (Header Only) Loaded. ---");
+#endif
 }
 
 public void OnAllPluginsLoaded()
 {
 	TheDirector = CDirector();
 	if (!TheDirector) SetFailState("[Mixmap] Failed to get address of TheDirector.");
+
+	if (!LoggerRegistry.IsAvailable())
+		g_hLogger.Warn("The plugin log4sp_manager is unavailable.");
+	else
+		LoggerRegistry.Instance().RegisterOrReplaceLogger(g_hLogger);
 }
 
 public void OnClientPutInServer(int client)
@@ -135,7 +150,7 @@ public void OnMapStart()
 	{
 		PluginStartInit();
 #if REQUIRE_LOG4SP
-		g_hLogger.WarnEx("Current map dose not match the map set. Stopping MixMap. Current map: %s, Map set: %s", sBuffer, sPresetMap);
+		g_hLogger.WarnF("Current map dose not match the map set. Stopping MixMap. Current map: %s, Map set: %s", sBuffer, sPresetMap);
 #else
 		g_hLogger.warning("Current map dose not match the map set. Stopping MixMap. Current map: %s, Map set: %s", sBuffer, sPresetMap);
 #endif
@@ -188,7 +203,10 @@ public void OnPluginEnd()
 	delete g_hArrayPresetNames;
 
 #if REQUIRE_LOG4SP
-	delete g_hLogger;
+	if (LoggerRegistry.IsAvailable())
+		LoggerRegistry.Instance().Drop(LOGGER_NAME);
+
+	LoggerCloseAndDelete(g_hLogger);
 #else
 	// this is because __nullable__ is no longer user defined unless we define it as 'logger < Handle'.
 	// will fix this up in the future time.
