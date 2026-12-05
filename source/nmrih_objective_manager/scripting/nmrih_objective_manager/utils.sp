@@ -403,7 +403,7 @@ stock int FindEntityByTargetName(int startEntity, const char[] name, int searchi
 	{
 		ent = EntRefToEntIndex(startEntity);
 		if (!IsValidEntity(ent))
-			ThrowError("Entity %d (%d) is invalid.", ent, startEntity);
+			return -1;
 	}
 
 	// for ( ;pInfo; pInfo = pInfo->m_pNext )
