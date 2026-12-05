@@ -211,7 +211,7 @@ void SetupLogger()
 	g_hLogger.SetFlushLevel(LogLevel_Trace);
 #else
 	basicFileSink.SetLevel(LogLevel_Debug);
-	// serverConsoleSink.SetLevel(LogLevel_Info);
+	serverConsoleSink.SetLevel(LogLevel_Info);
 	g_hLogger.SetLevel(LogLevel_Info);
 	g_hLogger.SetFlushLevel(LogLevel_Debug);
 #endif
