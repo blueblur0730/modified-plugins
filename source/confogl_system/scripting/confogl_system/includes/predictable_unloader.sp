@@ -10,7 +10,7 @@ void PU_OnPluginEnd()
 	// we merged this together, so dont let it confuse the loading process.
 	if (!RM_bIsLoadingConfig)
 	{
-		g_hLogger.InfoEx("[%s] All plugins have been unloaded and refreshed.", MODULE_PREDICTABLE_UNLOADER_NAME);
+		g_hLogger.InfoF("[%s] All plugins have been unloaded and refreshed.", MODULE_PREDICTABLE_UNLOADER_NAME);
 		ServerCommand("sm plugins refresh");
 	}
 }
@@ -58,7 +58,7 @@ void UnloadPlugins(int args)
 
 		CVS_OnModuleEnd();
 		PS_OnModuleEnd();
-		g_hLogger.InfoEx("[%s] Preparing for self unloading.", MODULE_PREDICTABLE_UNLOADER_NAME);
+		g_hLogger.InfoF("[%s] Preparing for self unloading.", MODULE_PREDICTABLE_UNLOADER_NAME);
 		RequestFrame(NextFrame_RefreshPlugins);
 	}
 	else

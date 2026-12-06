@@ -48,13 +48,13 @@ static void UL_RemoveLobby()
 {
 	if (!LibraryExists("left4dhooks"))
 	{
-		g_hLogger.WarnEx("[%s] Left4DHook library not found, lobby reservation will not be removed.", UL_MODULE_NAME);
+		g_hLogger.WarnF("[%s] Left4DHook library not found, lobby reservation will not be removed.", UL_MODULE_NAME);
 		return;
 	}
 
 	if (L4D_LobbyIsReserved())
 	{
-		g_hLogger.InfoEx("[%s] Removed lobby reservation.", UL_MODULE_NAME);
+		g_hLogger.InfoF("[%s] Removed lobby reservation.", UL_MODULE_NAME);
 		L4D_LobbyUnreserve();
 
 		Call_StartForward(UL_OnRemoveLobby);

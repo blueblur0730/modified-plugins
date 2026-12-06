@@ -67,11 +67,11 @@ static Action CVS_SetCvars_Cmd(int args)
 
 	if (bTrackingStarted)
 	{
-		g_hLogger_ServerConsole.Info("[Confogl] Tracking has already been started");
+		PrintToServer("[Confogl] Tracking has already been started");
 		return Plugin_Handled;
 	}
 
-	g_hLogger.InfoEx("[%s] No longer accepting new ConVars", CVS_MODULE_NAME);
+	g_hLogger.InfoF("[%s] No longer accepting new ConVars", CVS_MODULE_NAME);
 
 	SetEnforcedCvars();
 	bTrackingStarted = true;
@@ -83,13 +83,13 @@ static Action CVS_AddCvar_Cmd(int args)
 {
 	if (args != 2)
 	{
-		g_hLogger_ServerConsole.Info("Usage: confogl_addcvar <cvar> <newValue>");
+		PrintToServer("Usage: confogl_addcvar <cvar> <newValue>");
 
 		if (g_hLogger.GetLevel() <= LogLevel_Warn)
 		{
 			char cmdbuf[MAX_NAME_LENGTH];
 			GetCmdArgString(cmdbuf, sizeof(cmdbuf));
-			g_hLogger.WarnEx("[%s] Invalid Cvar Add: %s", CVS_MODULE_NAME, cmdbuf);
+			g_hLogger.WarnF("[%s] Invalid Cvar Add: %s", CVS_MODULE_NAME, cmdbuf);
 		}
 
 		return Plugin_Handled;
@@ -108,12 +108,12 @@ static Action CVS_ResetCvars_Cmd(int args)
 {
 	if (IsPluginEnabled())
 	{
-		g_hLogger_ServerConsole.Info("[Confogl] Can't reset tracking in the middle of a match");
+		PrintToServer("[Confogl] Can't reset tracking in the middle of a match");
 		return Plugin_Handled;
 	}
 
 	ClearAllSettings();
-	g_hLogger_ServerConsole.Info("[Confogl] Server CVar Tracking Information Reset!");
+	PrintToServer("[Confogl] Server CVar Tracking Information Reset!");
 
 	return Plugin_Handled;
 }
@@ -237,7 +237,7 @@ static void SetEnforcedCvars()
 		{
 			char debug_buffer[CVS_CVAR_MAXLEN];
 			(cvsetting.CVSE_cvar).GetName(debug_buffer, sizeof(debug_buffer));
-			g_hLogger.DebugEx("[%s] cvar = %s, newval = %s", CVS_MODULE_NAME, debug_buffer, cvsetting.CVSE_newval);
+			g_hLogger.DebugF("[%s] cvar = %s, newval = %s", CVS_MODULE_NAME, debug_buffer, cvsetting.CVSE_newval);
 		}
 
 		(cvsetting.CVSE_cvar).SetString(cvsetting.CVSE_newval);
@@ -248,19 +248,19 @@ static void AddCvar(const char[] cvar, const char[] newval)
 {
 	if (bTrackingStarted)
 	{
-		g_hLogger.WarnEx("[%s] Attempt to track new cvar %s during a match!", CVS_MODULE_NAME, cvar);
+		g_hLogger.WarnF("[%s] Attempt to track new cvar %s during a match!", CVS_MODULE_NAME, cvar);
 		return;
 	}
 
 	if (strlen(cvar) >= CVS_CVAR_MAXLEN)
 	{
-		g_hLogger.ErrorEx("[%s] CVar Specified (%s) is longer than max cvar/value length (%d)", CVS_MODULE_NAME, cvar, CVS_CVAR_MAXLEN);
+		g_hLogger.ErrorF("[%s] CVar Specified (%s) is longer than max cvar/value length (%d)", CVS_MODULE_NAME, cvar, CVS_CVAR_MAXLEN);
 		return;
 	}
 
 	if (strlen(newval) >= CVS_CVAR_MAXLEN)
 	{
-		g_hLogger.ErrorEx("[%s] New Value Specified (%s) is longer than max cvar/value length (%d)", CVS_MODULE_NAME, newval, CVS_CVAR_MAXLEN);
+		g_hLogger.ErrorF("[%s] New Value Specified (%s) is longer than max cvar/value length (%d)", CVS_MODULE_NAME, newval, CVS_CVAR_MAXLEN);
 		return;
 	}
 
@@ -268,7 +268,7 @@ static void AddCvar(const char[] cvar, const char[] newval)
 
 	if (newCvar == null)
 	{
-		g_hLogger.ErrorEx("[%s] Could not find CVar specified (%s)", CVS_MODULE_NAME, cvar);
+		g_hLogger.ErrorF("[%s] Could not find CVar specified (%s)", CVS_MODULE_NAME, cvar);
 		return;
 	}
 
@@ -285,7 +285,7 @@ static void AddCvar(const char[] cvar, const char[] newval)
 
 		if (strcmp(cvar, cvarBuffer, false) == 0)
 		{
-			g_hLogger.WarnEx("[%s] Attempt to track ConVar %s, which is already being tracked.", CVS_MODULE_NAME, cvar);
+			g_hLogger.WarnF("[%s] Attempt to track ConVar %s, which is already being tracked.", CVS_MODULE_NAME, cvar);
 			return;
 		}
 	}
@@ -297,7 +297,7 @@ static void AddCvar(const char[] cvar, const char[] newval)
 	strcopy(newEntry.CVSE_newval, CVS_CVAR_MAXLEN, newval);
 	newCvar.AddChangeHook(CVS_ConVarChange);
 
-	g_hLogger.DebugEx("[%s] cvar = %s, newval = %s, oldval = %s", CVS_MODULE_NAME, cvar, newval, cvarBuffer);
+	g_hLogger.DebugF("[%s] cvar = %s, newval = %s, oldval = %s", CVS_MODULE_NAME, cvar, newval, cvarBuffer);
 	CvarSettingsArray.PushArray(newEntry, sizeof(newEntry));
 }
 
@@ -308,7 +308,7 @@ static void CVS_ConVarChange(ConVar hConVar, const char[] sOldValue, const char[
 		char sName[CVS_CVAR_MAXLEN];
 		hConVar.GetName(sName, sizeof(sName));
 
-		g_hLogger_ServerConsole.InfoEx("[Confogl] Tracked Server CVar '%s' changed from '%s' to '%s' !!!", sName, sOldValue, sNewValue);
+		PrintToServer("[Confogl] Tracked Server CVar '%s' changed from '%s' to '%s' !!!", sName, sOldValue, sNewValue);
 		CPrintToChatAll("%t %t", "Tag", "TrackedChange", sName, sOldValue, sNewValue);
 	}
 }

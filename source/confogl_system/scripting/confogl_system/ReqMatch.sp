@@ -70,7 +70,7 @@ void RM_OnModuleStart()
 
 	if (RM_hReloaded.BoolValue)
 	{
-		g_hLogger.DebugEx("[%s] Plugin was reloaded from match mode, executing match load", RM_MODULE_NAME);
+		g_hLogger.DebugF("[%s] Plugin was reloaded from match mode, executing match load", RM_MODULE_NAME);
 		RM_bIsPluginsLoaded	   = true;
 		RM_hReloaded.BoolValue = false;
 		RM_Match_Load();
@@ -85,7 +85,7 @@ void RM_OnMapStart()
 	if (!RM_bIsMatchModeLoaded)
 		return;
 
-	g_hLogger.TraceEx("[%s] RM_OnMapStart() called, executing match config...", RM_MODULE_NAME);
+	g_hLogger.TraceF("[%s] RM_OnMapStart() called, executing match config...", RM_MODULE_NAME);
 	RM_Match_Load();
 }
 
@@ -103,7 +103,7 @@ void RM_OnClientPutInServer()
 
 static void RM_Match_Load()
 {
-	g_hLogger.TraceEx("[%s] RM_Match_Load() called.", RM_MODULE_NAME);
+	g_hLogger.TraceF("[%s] RM_Match_Load() called.", RM_MODULE_NAME);
 
 	if (!RM_bIsAMatchActive)
 		RM_bIsAMatchActive = true;
@@ -113,7 +113,7 @@ static void RM_Match_Load()
 
 	if (!RM_bIsPluginsLoaded)
 	{
-		g_hLogger.TraceEx("[%s] Loading plugins and reload self", RM_MODULE_NAME);
+		g_hLogger.TraceF("[%s] Loading plugins and reload self", RM_MODULE_NAME);
 
 		RM_bIsLoadingConfig	   = true;
 		RM_hReloaded.BoolValue = true;
@@ -142,8 +142,8 @@ static void RM_Match_Load()
 	RM_hConfigFile_On.GetString(sBuffer, sizeof(sBuffer));
 	ExecuteCfg(sBuffer);
 
-	g_hLogger.TraceEx("[%s] Match config executed", RM_MODULE_NAME);
-	g_hLogger.TraceEx("[%s] Setting match mode active", RM_MODULE_NAME);
+	g_hLogger.TraceF("[%s] Match config executed", RM_MODULE_NAME);
+	g_hLogger.TraceF("[%s] Setting match mode active", RM_MODULE_NAME);
 
 	RM_bIsMatchModeLoaded = true;
 	IsPluginEnabled(true, true);
@@ -168,7 +168,7 @@ static void RM_Match_Load()
 		hDp.WriteString(sMap);
 	}
 
-	g_hLogger.InfoEx("[%s] Match mode loaded!", RM_MODULE_NAME);
+	g_hLogger.InfoF("[%s] Match mode loaded!", RM_MODULE_NAME);
 
 	hCustomConfig.GetString(sBuffer, sizeof(sBuffer));
 	Call_StartForward(RM_hFwdMatchLoad);
@@ -185,7 +185,7 @@ void RM_Match_Unload(bool bForced = false)
 
 	if (!bIsHumansOnServer || bForced)
 	{
-		g_hLogger.TraceEx("[%s] Match is no longer active, sb_all_bot_game reset to 0, IsHumansOnServer %b, bForced %b", RM_MODULE_NAME, bIsHumansOnServer, bForced);
+		g_hLogger.TraceF("[%s] Match is no longer active, sb_all_bot_game reset to 0, IsHumansOnServer %b, bForced %b", RM_MODULE_NAME, bIsHumansOnServer, bForced);
 		RM_bIsAMatchActive = false;
 		// RM_hSbAllBotGame.SetInt(0);
 	}
@@ -193,7 +193,7 @@ void RM_Match_Unload(bool bForced = false)
 	if (bIsHumansOnServer && !bForced)
 		return;
 
-	g_hLogger.TraceEx("[%s] Unloading match mode...", RM_MODULE_NAME);
+	g_hLogger.TraceF("[%s] Unloading match mode...", RM_MODULE_NAME);
 
 	char sBuffer[128];
 	RM_bIsMatchModeLoaded = false;
@@ -214,14 +214,14 @@ void RM_Match_Unload(bool bForced = false)
 	RM_hConfigFile_Off.GetString(sBuffer, sizeof(sBuffer));
 	ExecuteCfg(sBuffer);
 
-	g_hLogger.InfoEx("[%s] Match mode unloaded!", RM_MODULE_NAME);
+	g_hLogger.InfoF("[%s] Match mode unloaded!", RM_MODULE_NAME);
 	UnloadPlugins(1);	 // rework
 }
 
 static Action RM_Match_MapRestart_Timer(Handle hTimer, DataPack hDp)
 {
 	ServerCommand("sm plugins load_lock");	  // rework
-	g_hLogger.InfoEx("[%s] Restarting map...", RM_MODULE_NAME);
+	g_hLogger.InfoF("[%s] Restarting map...", RM_MODULE_NAME);
 
 	char sMap[PLATFORM_MAX_PATH];
 	hDp.Reset();
@@ -240,7 +240,7 @@ bool RM_UpdateCfgOn(const char[] cfgfile, bool bPrint = true)
 	if (SetCustomCfg(cfgfile))
 	{
 		CPrintToChatAll("%t %t", "Tag", "LoadingConfig", cfgfile);
-		g_hLogger.InfoEx("[%s] Starting match on config %s", RM_MODULE_NAME, cfgfile);
+		g_hLogger.InfoF("[%s] Starting match on config %s", RM_MODULE_NAME, cfgfile);
 		return true;
 	}
 
@@ -255,12 +255,12 @@ static Action RM_Cmd_ForceMatch(int client, int args)
 	if (RM_bIsMatchModeLoaded)
 		return Plugin_Handled;
 
-	g_hLogger.InfoEx("[%s] Match mode forced to load!", RM_MODULE_NAME);
+	g_hLogger.InfoF("[%s] Match mode forced to load!", RM_MODULE_NAME);
 
 	if (args < 1)
 	{
 		if (!client)
-			g_hLogger_ServerConsole.Info("[Confogl] Please specify a config to load.");
+			PrintToServer("[Confogl] Please specify a config to load.");
 		else
 			CPrintToChat(client, "%t %t", "Tag", "SpecifyConfig");
 
@@ -290,7 +290,7 @@ void PrepareLoad(int client, const char[] sBuffer, const char[] sMap)
 	if (!RM_UpdateCfgOn(sBuffer, false))
 	{
 		if (!client)
-			g_hLogger_ServerConsole.InfoEx("[Confogl] Config %s not found!", sBuffer);
+			PrintToServer("[Confogl] Config %s not found!", sBuffer);
 		else
 			CPrintToChat(client, "%t %t", "Tag", "RE_ConfigNotFound", sBuffer);
 
@@ -307,7 +307,7 @@ void PrepareLoad(int client, const char[] sBuffer, const char[] sMap)
 	if (FindMap(sMap, sDisplayName, sizeof(sDisplayName)) == FindMap_NotFound)
 	{
 		if (!client)
-			g_hLogger_ServerConsole.InfoEx("[Confogl] Map %s not found!", sMap);
+			PrintToServer("[Confogl] Map %s not found!", sMap);
 		else
 			CPrintToChat(client, "%t %t", "Tag", "MapNotFound", sMap);
 
@@ -326,7 +326,7 @@ static Action RM_Cmd_ResetMatch(int client, int args)
 	if (!RM_bIsMatchModeLoaded)
 		return Plugin_Handled;
 
-	g_hLogger.InfoEx("[%s] Match mode forced to unload!", RM_MODULE_NAME);
+	g_hLogger.InfoF("[%s] Match mode forced to unload!", RM_MODULE_NAME);
 	RM_Match_Unload(true);
 
 	return Plugin_Handled;
