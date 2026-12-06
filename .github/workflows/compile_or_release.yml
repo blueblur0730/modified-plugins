@@ -1,92 +1,43 @@
-# Compile on source changes and publish one release per day.
-# The first publish of a day creates `release-<date>`; every later publish on the
-# same day only replaces that release's assets and leaves its metadata untouched.
+# This is a basic workflow that is manually triggered
+# Is it a ci?
 
 name: Compile or Release
 
 on:
   pull_request:
-    paths:
-      - "source/**"
-      - "include/**"
-      - "configure.py"
-      - "misc/**"
-      - "personal_sourcepawn_library_env"
-      - "personal_sourcepawn_library_env/**"
+    paths: ["source/**", "include/**"]
     branches: [main]
 
   push:
-    paths:
-      - "source/**"
-      - "include/**"
-      - "configure.py"
-      - "misc/**"
-      - "personal_sourcepawn_library_env"
-      - "personal_sourcepawn_library_env/**"
-      - "pushtrigger.txt"
+    paths: ["source/**", "include/**", "pushtrigger.txt"]
     branches: [main]
 
   workflow_dispatch:
-    inputs:
-      release:
-        description: "Publish (or refresh) today's release even without a pushtrigger.txt change"
-        type: boolean
-        default: false
 
 permissions:
-  contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  contents: write
 
 jobs:
-  changes:
-    name: Detect changes
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      release: ${{ steps.filter.outputs.release }}
-      date: ${{ steps.meta.outputs.date }}
-    steps:
-      - uses: actions/checkout@v6
-        name: Checkout Repo
-        with:
-          # paths-filter diffs against the previous push; a shallow clone can
-          # miss that commit. Full history also keeps merge-base detection honest.
-          fetch-depth: 0
-
-      - name: Retrieve Date
-        id: meta
-        run: echo "date=$(date -u +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
-
-      - uses: dorny/paths-filter@v4
-        id: filter
-        with:
-          # On push this is the branch that was pushed, so the action compares
-          # against `github.event.before` instead of the merge-base with main.
-          base: ${{ github.event_name == 'push' && github.ref || '' }}
-          filters: |
-            release:
-              - 'pushtrigger.txt'
-
   build:
     name: Build with sm-${{ matrix.sm_version }}
-    needs: changes
+
     strategy:
       fail-fast: false
       matrix:
         sm_version: ["1.12", "1.13.7295"]
+
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    outputs:
+      pushtrigger: ${{ steps.filter.outputs.pushtrigger }}
 
     steps:
       - uses: actions/checkout@v6
         name: Checkout Repo
         with:
           submodules: recursive
+
+      - name: Retrive Date
+        run: echo "DATE=$(date +'%Y-%m-%d')" >> $GITHUB_ENV
 
       - uses: actions/setup-python@v6
         name: Prepare Python
@@ -109,101 +60,64 @@ jobs:
       - uses: actions/upload-artifact@v7
         name: Upload the Package
         with:
-          name: modified-plugins-sm-${{ matrix.sm_version }}-${{ needs.changes.outputs.date }}
+          name: modified-plugins-sm-${{ matrix.sm_version }}-${{ env.DATE }}
           path: |
             build/source/
             build/include/
             LICENSE
             README.md
             README-cn.md
-          # Artifacts are immutable: without this, re-running the workflow on the
-          # same run id fails with "an artifact with this name already exists".
-          overwrite: true
-          if-no-files-found: error
+
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            pushtrigger:
+              - 'pushtrigger.txt'
 
   release:
-    name: Publish release assets
-    needs: [changes, build]
-    # Only main may publish: either a push that bumped pushtrigger.txt, or a
-    # manual run with `release` checked. Pull requests and side branches never
-    # create a release.
-    if: ${{ github.ref == 'refs/heads/main' && ((github.event_name == 'push' && needs.changes.outputs.release == 'true') || (github.event_name == 'workflow_dispatch' && inputs.release)) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        sm_version: ["1.12", "1.13.7295"]
 
-    env:
-      TAG: release-${{ needs.changes.outputs.date }}
-      GH_TOKEN: ${{ github.token }}
+    name: Release with sm-${{ matrix.sm_version }}
+    if: ${{ needs.build.outputs.pushtrigger == 'true' }}
+    needs: build
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v6
         name: Checkout Repo
 
-      - uses: actions/download-artifact@v8
-        name: Download the Packages
+      - name: Prepare Env
+        run: | 
+             echo "DATE=$(date +'%Y-%m-%d')" >> $GITHUB_ENV
+             echo "GITHUB_SHA_SHORT=${GITHUB_SHA::7}" >> $GITHUB_ENV
+
+      - name: Download package
+        uses: actions/download-artifact@v4
         with:
           path: tmp/
-          pattern: modified-plugins-sm-*-${{ needs.changes.outputs.date }}
+          pattern: modified-plugins-sm-${{ matrix.sm_version }}-${{ env.DATE }}
           merge-multiple: false
 
-      - name: Pack
+      - name: Prepare Release
         working-directory: tmp/
         run: |
-          set -euo pipefail
-          shopt -s nullglob
-          # download-artifact@v5+ extracts a SINGLE matched artifact straight into
-          # the target directory instead of tmp/<artifact-name>/. v4 always created
-          # the subdirectory. This job requires both matrix legs, so a flat layout
-          # means something changed underneath us: fail loudly rather than zip the
-          # wrong directory and publish a misnamed asset.
-          if [ -d build ]; then
-            echo "::error::download-artifact flattened a single artifact into tmp/; expected one directory per matrix leg"
-            exit 1
-          fi
-          dirs=(*/)
-          if [ ${#dirs[@]} -eq 0 ]; then
-            echo "::error::no built packages were downloaded"
-            exit 1
-          fi
-          for d in "${dirs[@]}"; do
-            d="${d%/}"
-            zip -0 -r "${d}.zip" "${d}"
-          done
-          ls -l ./*.zip
+          for i in */; 
+          do 
+            zip -0 -r "${i%/}.zip" "$i" & 
+          done; 
+          wait
 
-      # Do not use softprops/action-gh-release here: it PATCHes the release
-      # (name/body/draft/target_commitish) before uploading anything, and that
-      # PATCH is what returns 403 "Resource not accessible by integration" on a
-      # release that already exists. Uploading assets has never been refused, so
-      # the second and later publishes of a day only refresh the assets.
-      - name: Create today's release, or refresh its assets
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-
-          if ! [[ "$TAG" =~ ^release-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
-            echo "::error::unexpected release tag '$TAG'"
-            exit 1
-          fi
-
-          files=(tmp/*.zip)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "::error::no zip files were produced"
-            exit 1
-          fi
-
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "::notice::$TAG already exists - refreshing assets only"
-            gh release upload "$TAG" "${files[@]}" --clobber
-          else
-            echo "::notice::creating $TAG"
-            gh release create "$TAG" "${files[@]}" \
-              --title "modified-plugins-${TAG#release-}" \
-              --notes-file release_body.md \
-              --latest
-          fi
-
-          gh release view "$TAG" --json tagName,assets \
-            --jq '{tag: .tagName, assets: [.assets[].name]}'
+      - name: Create Release and Upload Assets
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: release-${{ env.DATE }}
+          name: modified-plugins-${{ env.DATE }}
+          body_path: release_body.md
+          files: tmp/modified-plugins-sm-${{ matrix.sm_version }}-*.zip
+          make_latest: true
+          overwrite_files: true
+          token: ${{ secrets.GITHUB_TOKEN }}
