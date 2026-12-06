@@ -12,7 +12,7 @@
 #include <gamedata_wrapper>
 #include <colors>
 
-#define PLUGIN_VERSION "re3.4.0"
+#define PLUGIN_VERSION "re3.5.0"
 
 // Enable log4sp support. Disable it reduced the extension requirement. Recommended value is 1.
 #define REQUIRE_LOG4SP 1
