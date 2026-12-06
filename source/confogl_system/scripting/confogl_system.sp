@@ -4,19 +4,23 @@
 #include <sourcemod>
 #include <sdktools>
 #include <colors>
-#include <log4sp> // requires log4sp 1.8.0+
+#include <log4sp> // requires at least log4sp 2.0.0+
+
+#undef	REQUIRE_PLUGIN
+#include <log4sp/registry>
+#define REQUIRE_PLUGIN
 
 bool
 	g_bIsChangeLevelAvailable = false,
 	RM_bIsMatchModeLoaded	  = false,
 	RM_bIsLoadingConfig		  = false;
 
-#define PLUGIN_VERSION "r1.10.2"	   // 2.4.5 rework
+#define PLUGIN_VERSION "r1.11.0"	   // 2.4.5 rework
 
 // Basic helper here.
 #include "confogl_system/includes/constants.sp"
 #include "confogl_system/includes/functions.sp"
-#include "confogl_system/includes/logging.sp"	 // requires log4sp 1.7.0+
+#include "confogl_system/includes/logging.sp"	 // requires at least log4sp 2.0.0+
 #include "confogl_system/includes/configs.sp"
 #include "confogl_system/includes/customtags.sp"
 #include "confogl_system/includes/predictable_unloader.sp"	  // Predictable Unloader by Sir
@@ -84,6 +88,11 @@ public void OnPluginStart()
 	AddCustomServerTag("confogl_system");
 }
 
+public void OnAllPluginsLoaded()
+{
+	LG_OnAllPluginsLoaded();	// Logging
+}
+
 public void OnPluginEnd()
 {
 	MV_OnPluginEnd();	  // MatchVote
@@ -99,7 +108,6 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
 	RM_OnMapStart();	// ReqMatch
-	LG_OnMapStart();	// Logging
 }
 
 public void OnMapEnd()

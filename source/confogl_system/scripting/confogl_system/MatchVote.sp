@@ -220,7 +220,7 @@ static void SlectMenuHandler(Menu menu, MenuAction action, int param1, int param
 		if (!vote.DisplayVoteToAll(20))
 		{
 			CPrintToChat(param1, "%t %t", "Tag", "VoteFailedDisPlay");
-			g_hLogger.ErrorEx("[%s] Vote failed to display.", MODULE_MATCHVOTE);
+			g_hLogger.ErrorF("[%s] Vote failed to display.", MODULE_MATCHVOTE);
 		}
 	}
 }
@@ -355,7 +355,7 @@ static void StartResetMatchVote(int iClient)
 	if (!vote.DisplayVoteToAll(20))
 	{
 		CPrintToChat(iClient, "%t %t", "Tag", "VoteFailedDisPlay");
-		g_hLogger.ErrorEx("[%s] Vote failed to display.", MODULE_MATCHVOTE);
+		g_hLogger.ErrorF("[%s] Vote failed to display.", MODULE_MATCHVOTE);
 	}
 }
 

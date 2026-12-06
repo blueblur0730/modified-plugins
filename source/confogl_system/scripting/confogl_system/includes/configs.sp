@@ -58,7 +58,7 @@ bool SetCustomCfg(const char[] cfgname)
 		customCfgPath[0] = 0;
 		hCustomConfig.RestoreDefault();
 
-		g_hLogger.DebugEx("[%s] Custom Config Path Reset - Using Default", CONFIGS_MODULE_NAME);
+		g_hLogger.DebugF("[%s] Custom Config Path Reset - Using Default", CONFIGS_MODULE_NAME);
 
 		return true;
 	}
@@ -66,7 +66,7 @@ bool SetCustomCfg(const char[] cfgname)
 	Format(customCfgPath, sizeof(customCfgPath), "%s%s%c%s", cfgPath, customCfgDir, DirSeparator, cfgname);
 	if (!DirExists(customCfgPath))
 	{
-		g_hLogger.ErrorEx("[%s] Custom config directory %s does not exist!", CONFIGS_MODULE_NAME, customCfgPath);
+		g_hLogger.ErrorF("[%s] Custom config directory %s does not exist!", CONFIGS_MODULE_NAME, customCfgPath);
 		// Revert customCfgPath
 		customCfgPath[0] = 0;
 		return false;
@@ -80,7 +80,7 @@ bool SetCustomCfg(const char[] cfgname)
 	}
 	else
 	{
-		g_hLogger.ErrorEx("[%s] Custom config directory %s path too long!", CONFIGS_MODULE_NAME, customCfgPath);
+		g_hLogger.ErrorF("[%s] Custom config directory %s path too long!", CONFIGS_MODULE_NAME, customCfgPath);
 		customCfgPath[0] = 0;
 		return false;
 	}
@@ -99,17 +99,17 @@ void BuildConfigPath(char[] buffer, const int maxlength, const char[] sFileName)
 
 		if (FileExists(buffer))
 		{
-			g_hLogger.DebugEx("[%s] Built custom config path: %s.", CONFIGS_MODULE_NAME, buffer);
+			g_hLogger.DebugF("[%s] Built custom config path: %s.", CONFIGS_MODULE_NAME, buffer);
 			return;
 		}
 		else
 		{
-			g_hLogger.InfoEx("[%s] Custom config not available: %s.", CONFIGS_MODULE_NAME, buffer);
+			g_hLogger.InfoF("[%s] Custom config not available: %s.", CONFIGS_MODULE_NAME, buffer);
 		}
 	}
 
 	Format(buffer, maxlength, "%s%s", configsPath, sFileName);
-	g_hLogger.DebugEx("[%s] Built default config path: %s.", CONFIGS_MODULE_NAME, buffer);
+	g_hLogger.DebugF("[%s] Built default config path: %s.", CONFIGS_MODULE_NAME, buffer);
 }
 
 void ExecuteCfg(const char[] sFileName)
@@ -125,13 +125,13 @@ void ExecuteCfg(const char[] sFileName)
 
 		if (FileExists(sFilePath))
 		{
-			g_hLogger.DebugEx("[%s] Executing custom cfg file %s.", CONFIGS_MODULE_NAME, sFilePath);
+			g_hLogger.DebugF("[%s] Executing custom cfg file %s.", CONFIGS_MODULE_NAME, sFilePath);
 			ServerCommand("exec %s%s", customCfgPath[strlen(cfgPath)], sFileName);
 			return;
 		}
 		else
 		{
-			g_hLogger.WarnEx("[%s] Couldn't find custom cfg file %s, trying default.", CONFIGS_MODULE_NAME, sFilePath);
+			g_hLogger.WarnF("[%s] Couldn't find custom cfg file %s, trying default.", CONFIGS_MODULE_NAME, sFilePath);
 		}
 	}
 
@@ -139,12 +139,12 @@ void ExecuteCfg(const char[] sFileName)
 
 	if (FileExists(sFilePath))
 	{
-		g_hLogger.DebugEx("[%s] Executing default config %s.", CONFIGS_MODULE_NAME, sFilePath);
+		g_hLogger.DebugF("[%s] Executing default config %s.", CONFIGS_MODULE_NAME, sFilePath);
 		ServerCommand("exec %s", sFileName);
 	}
 	else
 	{
-		g_hLogger.ErrorEx("[%s] Could not execute server config \"%s\", file not found.", CONFIGS_MODULE_NAME, sFilePath);
+		g_hLogger.ErrorF("[%s] Could not execute server config \"%s\", file not found.", CONFIGS_MODULE_NAME, sFilePath);
 	}
 }
 

@@ -85,7 +85,7 @@ bool BK_OnClientConnect(int iClient)
 		return true;
 	}
 
-	g_hLogger.InfoEx("[%s] Kicking infected bot %N", BK_MODULE_NAME, iClient)
+	g_hLogger.InfoF("[%s] Kicking infected bot %N", BK_MODULE_NAME, iClient)
 		KickClient(iClient, "[Confogl] Kicking infected bot...");	 // If all else fails, bots arent allowed and must be kicked
 
 	return false;
@@ -95,7 +95,7 @@ static void BK_CheckBotReplace_Timer(Handle hTimer, int iClient)
 {
 	if (iClient != BK_lastvalidbot && IsClientInGame(iClient) && IsFakeClient(iClient))
 	{
-		g_hLogger.InfoEx("[%s] Kicking late bot %N", BK_MODULE_NAME, iClient)
+		g_hLogger.InfoF("[%s] Kicking late bot %N", BK_MODULE_NAME, iClient)
 			KickClient(iClient, "[Confogl] Kicking late bot...");
 	}
 

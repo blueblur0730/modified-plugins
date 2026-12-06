@@ -9,7 +9,7 @@ public Action L4D2_OnTransitionRestore(int pThis)
 		return Plugin_Continue;
 
 #if REQUIRE_LOG4SP
-	g_hLogger.DebugEx("### L4D2_OnTransitionRestore Called for %d, %N.", pThis, pThis);
+	g_hLogger.DebugF("### L4D2_OnTransitionRestore Called for %d, %N.", pThis, pThis);
 #else
 	g_hLogger.debug("### L4D2_OnTransitionRestore Called for %d, %N.", pThis, pThis);
 #endif
@@ -70,7 +70,7 @@ MRESReturn RedirectMap(DHookParam hParams)
 			{
 				hParams.GetString(1, sMap, sizeof(sMap));
 #if REQUIRE_LOG4SP
-				g_hLogger.DebugEx("### RedirectMap: Original Map Name: \"%s\".", sMap);
+				g_hLogger.DebugF("### RedirectMap: Original Map Name: \"%s\".", sMap);
 #else
 				g_hLogger.debug("### RedirectMap: Original Map Name: \"%s\".", sMap);
 #endif
@@ -82,7 +82,7 @@ MRESReturn RedirectMap(DHookParam hParams)
 
 		g_hArrayPools.GetString(g_iMapsPlayed, sMap, sizeof(sMap));
 #if REQUIRE_LOG4SP
-		g_hLogger.DebugEx("### RedirectMap: New Map Name: \"%s\".", sMap);
+		g_hLogger.DebugF("### RedirectMap: New Map Name: \"%s\".", sMap);
 #else
 		g_hLogger.debug("### RedirectMap: New Map Name: \"%s\".", sMap);
 #endif
@@ -146,7 +146,7 @@ void MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter(MidHookRegisters r
 	SourceKeyValues kvPlayerData = reg.Load(DHookRegister_EDI, _, NumberType_Int32);
 
 #if REQUIRE_LOG4SP
-	g_hLogger.DebugEx("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: kvPlayerData: %d", kvPlayerData);
+	g_hLogger.DebugF("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: kvPlayerData: %d", kvPlayerData);
 #else
 	g_hLogger.debug("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: kvPlayerData: %d", kvPlayerData);
 #endif
@@ -169,7 +169,7 @@ void MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter(MidHookRegisters r
 	int newSet = g_hArraySurvivorSets.Get(g_iMapsPlayed - 1);
 
 #if REQUIRE_LOG4SP
-	g_hLogger.DebugEx("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: Comparing survivor set. oldSet: %d, newSet: %d", oldSet, newSet);
+	g_hLogger.DebugF("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: Comparing survivor set. oldSet: %d, newSet: %d", oldSet, newSet);
 #else
 	g_hLogger.debug("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: Comparing survivor set. oldSet: %d, newSet: %d", oldSet, newSet);
 #endif
@@ -182,7 +182,7 @@ void MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter(MidHookRegisters r
 	int index = kvPlayerData.GetInt("character", 0);
 
 #if REQUIRE_LOG4SP
-	g_hLogger.DebugEx("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: index: %d", index);
+	g_hLogger.DebugF("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: index: %d", index);
 #else
 	g_hLogger.debug("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: index: %d", index);
 #endif
@@ -199,7 +199,7 @@ void MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter(MidHookRegisters r
 	}
 
 #if REQUIRE_LOG4SP
-	g_hLogger.DebugEx("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: Changed index: %d", index);
+	g_hLogger.DebugF("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: Changed index: %d", index);
 #else
 	g_hLogger.debug("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: Changed index: %d", index);
 #endif
@@ -209,7 +209,7 @@ void MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter(MidHookRegisters r
 	kvPlayerData.SetString("modelName", modelName);
 
 #if REQUIRE_LOG4SP
-	g_hLogger.DebugEx("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: Setting index: %d, modelName: %s", index, modelName);
+	g_hLogger.DebugF("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: Setting index: %d, modelName: %s", index, modelName);
 #else
 	g_hLogger.debug("### MidHook_RestoreTransitionedSurvivorBots__ChangeCharacter: Setting index: %d, modelName: %s", index, modelName);
 #endif
@@ -281,7 +281,7 @@ void ResetPlayer(int client)
 	GetClientAbsOrigin(client, vecOrigin);
 
 #if REQUIRE_LOG4SP
-	g_hLogger.DebugEx("### OnNextFrame_ResetPlayer: Checking %N.", client);
+	g_hLogger.DebugF("### OnNextFrame_ResetPlayer: Checking %N.", client);
 #else
 	g_hLogger.debug("### OnNextFrame_ResetPlayer: Checking %N.", client);
 #endif
@@ -289,7 +289,7 @@ void ResetPlayer(int client)
 	if (!IsClientInSafeArea(client) || !IsOnValidMesh(vecOrigin))
 	{
 #if REQUIRE_LOG4SP
-		g_hLogger.DebugEx("### OnNextFrame_ResetPlayer: Client %N is not in saferoom.", client);
+		g_hLogger.DebugF("### OnNextFrame_ResetPlayer: Client %N is not in saferoom.", client);
 #else
 		g_hLogger.debug("### OnNextFrame_ResetPlayer: Client %N is not in saferoom.", client);
 #endif
@@ -298,7 +298,7 @@ void ResetPlayer(int client)
 		GetSafeAreaOrigin(vec);
 
 #if REQUIRE_LOG4SP
-		g_hLogger.DebugEx("### OnNextFrame_ResetPlayer: Found teleport destination: %.2f, %.2f, %.2f.", vec[0], vec[1], vec[2]);
+		g_hLogger.DebugF("### OnNextFrame_ResetPlayer: Found teleport destination: %.2f, %.2f, %.2f.", vec[0], vec[1], vec[2]);
 #else
 		g_hLogger.debug("### OnNextFrame_ResetPlayer: Found teleport destination: %.2f, %.2f, %.2f.", vec[0], vec[1], vec[2]);
 #endif

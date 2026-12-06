@@ -213,13 +213,9 @@ void CurrentObjectiveMenuHandler(Menu menu, MenuAction action, int client, int i
                     Stringt name = entities.Get(i - 1);
                     name.ToCharArray(buffer, sizeof(buffer));
 
-                    int entity = obj.GetEntity(i - 1);
+                    int entity = FindEntityByTargetName(-1, buffer);
                     if (!IsValidEntity(entity))
-                    {
-                        entity = FindEntityByTargetName(buffer);
-                        if (!IsValidEntity(entity))
-                            continue;
-                    }
+                        continue;
 
                     float vecOrigin[3];
                     char classname[64];

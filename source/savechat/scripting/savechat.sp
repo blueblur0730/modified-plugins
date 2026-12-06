@@ -4,7 +4,11 @@
 #include <sourcemod>
 #include <sdktools>
 #include <geoip>
-#include <log4sp>	// requires log4sp 1.8.0+
+#include <log4sp>	// requires at least log4sp 2.0.0+
+
+#undef	REQUIRE_PLUGIN
+#include <log4sp/registry>
+#define REQUIRE_PLUGIN
 
 #define TEAM_UNASSIGNED 0
 #define TEAM_SPECTATOR 1
@@ -18,7 +22,7 @@ ConVar g_hHostport = null;
 bool g_bIsIdling[MAXPLAYERS + 1] = { false, ... };
 Logger g_hLogger = null;
 
-#define PLUGIN_VERSION "r1.5.1"	// 1.3 reworked.
+#define PLUGIN_VERSION "r1.6.0"	// 1.3 reworked.
 
 public Plugin myinfo = 
 {
@@ -35,11 +39,6 @@ public void OnPluginStart()
 	g_hHostport = FindConVar("hostport");
 
 	g_hLogger = CreateLoggerOrFailed(LOGGER_NAME);
-	g_hLogger.SetLevel(LogLevel_Info);
-	g_hLogger.SetPattern("[%Y-%m-%d %H:%M:%S.%e] [%n] %v");
-	g_hLogger.Info("--- [Any] SaveChat "...PLUGIN_VERSION..." Loaded. ---");
-	g_hLogger.Flush();
-	g_hLogger.FlushOn(LogLevel_Info);
 
 	HookEvent("round_end", Event_RoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("round_start", Event_RoundStart, EventHookMode_PostNoCopy);
@@ -68,21 +67,46 @@ public void OnPluginStart()
 	else
 	{
 		delete kv;
-		delete g_hLogger;
+		LoggerCloseAndDelete(g_hLogger);
 		SetFailState("Failed to load config file \""...CONFIG_PATH..."\".");
 	}
 
 	delete kv;
+
+#if !defined LOG4SP_HEADER_ONLY
+	g_hLogger.Info("--- [Any] SaveChat " ... PLUGIN_VERSION ... " Loaded. ---");
+#else
+	g_hLogger.Info("--- [Any] SaveChat " ... PLUGIN_VERSION ... " (Header Only) Loaded. ---");
+#endif
+}
+
+public void OnAllPluginsLoaded()
+{
+	// 尝试注册到 log4sp_manager 以便后续通过用户菜单, 控制台指令管理。
+	if (!LoggerRegistry.IsAvailable())
+		g_hLogger.Warn("The plugin log4sp_manager is unavailable.");
+	else
+		LoggerRegistry.Instance().RegisterOrReplaceLogger(g_hLogger);
 }
 
 public void OnPluginEnd()
 {
-	if (g_hLogger) delete g_hLogger;
+	// Header Only 存在 Handle 权限问题，即使 Clone Logger/Sink 也无法继续使用。
+	// 因此 log4sp_manager (仅 Header Only) 会在插件卸载时 Drop 此插件注册的 Logger。
+	// 
+	// 从注册的目的性出发 (方便运行时管理插件日志)，插件卸载后 logger 似乎也没有存在的意义。
+	// 同时为了保持双实现一致性，在此处手动 Drop Logger。
+	// 
+	// 另一个好处是创建 Logger 时不必考虑 Registry 中是否已注册同名 Logger，
+	// 因为每次都会用新创建的 Logger 覆盖。
+	if (LoggerRegistry.IsAvailable())
+		LoggerRegistry.Instance().Drop(LOGGER_NAME);
+
+	if (g_hLogger) LoggerCloseAndDelete(g_hLogger);
 }
 
 public void OnMapStart()
 {
-	if (!g_hLogger) g_hLogger = CreateLoggerOrFailed(LOGGER_NAME);
 	StartOrEndPhrase(true);
 }
 
@@ -97,7 +121,7 @@ void StartOrEndPhrase(bool bMapStatus)
 	GetCurrentMap(sMap, sizeof(sMap));
 
 	g_hLogger.Info("--=================================================================--");
-	g_hLogger.InfoAmxTpl("--- %s: %s ---", bMapStatus ? "Map Started" : "Map Ended", sMap);
+	g_hLogger.InfoF("--- %s: %s ---", bMapStatus ? "Map Started" : "Map Ended", sMap);
 	g_hLogger.Info("--=================================================================--");
 }
 
@@ -117,7 +141,7 @@ public void OnClientPostAdminCheck(int client)
 			strcopy(sCountry, sizeof(sCountry), "N/A");
 	}
 
-	g_hLogger.InfoAmxTpl("---[%s] %L Joined the Game (%s)---", sCountry, client, sPlayerIP);
+	g_hLogger.InfoF("---[%s] %L Joined the Game (%s)---", sCountry, client, sPlayerIP);
 }
 
 Action CommandListener(int client, char[] command, int argc)
@@ -137,7 +161,7 @@ Action CommandListener(int client, char[] command, int argc)
 	GetCmdArgString(sMessage, sizeof(sMessage));
 	StripQuotes(sMessage);
 
-	g_hLogger.InfoAmxTpl("[%s] %N: [%s] %s",
+	g_hLogger.InfoF("[%s] %N: [%s] %s",
 			!client ? "Console" : (g_bIsIdling[client] ? "Idle" : sTeamName),
 			client,
 			command,
@@ -180,7 +204,7 @@ void RoundStartedOrEnded(bool bRound)
 	GetCurrentMap(sMap, sizeof(sMap));
 
 	g_hLogger.Info("--=================================================================--");
-	g_hLogger.InfoAmxTpl("--- %s: %s ---", bRound ? "Round Started" : "Round Ended", sMap);
+	g_hLogger.InfoF("--- %s: %s ---", bRound ? "Round Started" : "Round Ended", sMap);
 	g_hLogger.Info("--=================================================================--");
 }
 
@@ -192,7 +216,7 @@ void Event_PlayerDisconnect(Event event, const char[] name, bool dontBroadcast)
 
 	char sMessage[255];
 	event.GetString("reason", sMessage, sizeof(sMessage));
-	g_hLogger.InfoAmxTpl("---%L Left the game (reason: %s)---", client, sMessage);
+	g_hLogger.InfoF("---%L Left the game (reason: %s)---", client, sMessage);
 }
 
 void GetTeamNameEx(int team, char[] szName, int iMaxLen)
@@ -210,22 +234,36 @@ void GetTeamNameEx(int team, char[] szName, int iMaxLen)
 	}
 }
 
+/**
+ * log4sp 接收到参数无效时会 ReportError；
+ * OnPluginStart 期间 ThrowError 会使插件被标记为 failed；
+ * 因此必须在 OnPluginStart 内使用此方法。
+ */
 Logger CreateLoggerOrFailed(const char[] name)
 {
-	Logger logger = Logger.Get(name);
+	char path[PLATFORM_MAX_PATH];
+	BuildPath(Path_SM, path, sizeof(path), "logs/savechat/savechat[%%d-%%m-%%y].log");
 
-	if (!logger)	// if not exist, create new one.
-	{
-		char path[PLATFORM_MAX_PATH];
-		BuildPath(Path_SM, path, sizeof(path), "logs/savechat/savechat[%%d-%%m-%%y].log");
-		logger = DailyFileSink.CreateLogger(LOGGER_NAME, path, _, _, _, _, DailyFilePortCalculator);
-		if (!logger) SetFailState("Failed to create log file.");
-	}
+	Logger logger = new Logger(name);
+	logger.AddSinkAndClose(new DailyFileSink(path, _, _, _, _, null, DailyFilePortCalculator));
 
+#if defined DEBUG || defined _DEBUG
+	// 调试模式不考虑性能。
+	logger.AddSinkAndClose(new ServerConsoleSink());
+	logger.SetLevel(LogLevel_Trace);		// 记录所有日志
+	logger.SetFlushLevel(LogLevel_Trace);	// 全部立即刷写
+#else
+	// 非调试模式需要保证性能。
+	logger.SetLevel(LogLevel_Info);			// 仅记录 Info 或更高级别日志 (默认)
+	logger.SetFlushLevel(LogLevel_Info);	// 仅立即刷写 Info 或更高级别日志
+#endif
+
+	// 自定义 Pattern (Header Only 模式下无效)
+	logger.SetPattern("[%Y-%m-%d %H:%M:%S.%e] [%n] %v");
 	return logger;
 }
 
-void DailyFilePortCalculator(char[] filename, int maxlen, int sec)
+void DailyFilePortCalculator(char[] filename, int maxlen, LOG4SP_CONST_ES Long timestamp)
 {
 	char buffer[PLATFORM_MAX_PATH];
 	int extIndex = FindCharInString(filename, '.', true);
@@ -234,7 +272,7 @@ void DailyFilePortCalculator(char[] filename, int maxlen, int sec)
 	if (extIndex <= 0 || extIndex == strlen(filename) - 1)
 	{
 		FormatEx(buffer, sizeof(buffer), "%s-port[%d]", filename, g_hHostport.IntValue);
-		FormatTime(filename, maxlen, buffer, sec);
+		FormatTime(filename, maxlen, buffer, timestamp.Low());
 		return;
 	}
 
@@ -246,11 +284,11 @@ void DailyFilePortCalculator(char[] filename, int maxlen, int sec)
 	if (folderIndex != -1 && folderIndex >= extIndex - 1)
 	{
 		FormatEx(buffer, sizeof(buffer), "%s-port[%d]", filename, g_hHostport.IntValue);
-		FormatTime(filename, maxlen, buffer, sec);
+		FormatTime(filename, maxlen, buffer, timestamp.Low());
 		return;
 	}
 
 	filename[extIndex] = '\0';
 	FormatEx(buffer, sizeof(buffer), "%s-port[%d].%s", filename, g_hHostport.IntValue, filename[extIndex + 1]);
-	FormatTime(filename, maxlen, buffer, sec);
+	FormatTime(filename, maxlen, buffer, timestamp.Low());
 }

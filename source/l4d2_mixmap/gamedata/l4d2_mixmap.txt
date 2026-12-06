@@ -147,11 +147,10 @@
 					"signature"	"g_MatchFramework"
 				}
 
-				// may not correct.
 				"windows"
 				{
-					"signature"	"CMatchExtensions::GetRegisteredExtensionInterface"
-					"offset"	"128"	// 0x80, 0x10007770 – 0x100076F0 = 0x80, appoximately crossed 2 functions.
+					"signature"	"CLeaderboardRequestQueue::OnStartNewQuery"
+					"offset"	"122"	// 0x7A
 					"read"		"2"	
 				}
 			}
@@ -210,13 +209,12 @@
 				"linux"		"@_ZL16g_MatchFramework"
 			}
 
-			// may not correct. bytes are not wildcarded and is easy to be broken.
-			// windows sig: search for CMatchExtensions's vtable, the 3rd one on the table is it.
-			"CMatchExtensions::GetRegisteredExtensionInterface"
+			// windows sig: search string is "CLeaderboardRequestQueue::OnStartNewQuery".
+			"CLeaderboardRequestQueue::OnStartNewQuery"
 			{
-				"library"	"matchmaking_ds"
-				"windows"	"\x55\x8B\xEC\x8B\x45\x2A\x56\x57\x8D\x71\x2A\x50\x8D\x4D\x2A\x51\x8D\x4E\x2A\xE8"
-				/* 55 8B EC 8B 45 ? 56 57 8D 71 ? 50 8D 4D ? 51 8D 4E ? E8 */
+				"library"	"matchmaking"
+				"windows"	"\x55\x8B\xEC\x83\xEC\x2A\x53\x56\x8B\xF1"
+				/* 55 8B EC 83 EC ? 53 56 8B F1 */
 			}
 
 			/* CTerrorGameRules::GetMissionInfo(CTerrorGameRules *__hidden this) */

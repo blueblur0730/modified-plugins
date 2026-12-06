@@ -195,24 +195,29 @@ void SetupCommands()
 void SetupLogger()
 {
 #if REQUIRE_LOG4SP
-	g_hLogger = Logger.Get(LOGGER_NAME);
-	if (!g_hLogger)
-	{
-		g_hLogger = ServerConsoleSink.CreateLogger(LOGGER_NAME);
-		if (!g_hLogger)
-			SetFailState("[Mixmap] Failed to create logger!")
-	}
-
-	// to not spam the console, default info.
-	// you can set its level through log4sp_manager to real time debug.
-	g_hLogger.SetLevel(LogLevel_Info);
-	g_hLogger.FlushOn(LogLevel_Debug);
-
 	char sBuffer[64];
 	BuildPath(Path_SM, sBuffer, sizeof(sBuffer), LOGGER_ERROR_FILE);
-	BasicFileSink sink = new BasicFileSink(sBuffer);
-	sink.SetLevel(LogLevel_Debug);
-	g_hLogger.AddSinkEx(sink);
+	BasicFileSink basicFileSink = new BasicFileSink(sBuffer);
+	ServerConsoleSink serverConsoleSink = new ServerConsoleSink();
+
+	g_hLogger = new Logger(LOGGER_NAME);
+	g_hLogger.AddSink(basicFileSink);
+	g_hLogger.AddSink(serverConsoleSink);
+
+#if defined DEBUG || defined _DEBUG
+	basicFileSink.SetLevel(LogLevel_Trace);
+	serverConsoleSink.SetLevel(LogLevel_Trace);
+	g_hLogger.SetLevel(LogLevel_Trace);
+	g_hLogger.SetFlushLevel(LogLevel_Trace);
+#else
+	basicFileSink.SetLevel(LogLevel_Debug);
+	serverConsoleSink.SetLevel(LogLevel_Info);
+	g_hLogger.SetLevel(LogLevel_Info);
+	g_hLogger.SetFlushLevel(LogLevel_Debug);
+#endif
+
+	SinkCloseAndDelete(basicFileSink);
+	SinkCloseAndDelete(serverConsoleSink);
 #else
 	g_hLogger = new Logger(LOGGER_ERROR_FILE, LoggerType_NewLogFile);
 	g_hLogger.SetLogPrefix("[Mixmap]")

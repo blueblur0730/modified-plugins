@@ -5,6 +5,7 @@
 #include <sdktools>
 #include <clientprefs>
 #include <dhooks>
+#include <vscript_proxy>
 #include <nmrih_player>
 #include <gamedata_wrapper>
 #include <multicolors>
