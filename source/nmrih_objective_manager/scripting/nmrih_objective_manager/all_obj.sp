@@ -262,7 +262,7 @@ void ShowSelectedObjectiveMenu(int client, const char[] info, const char[] name)
     submenu.SetTitle("%T", "Menu_SelectObjectiveDetails", client);
 
     Format(buffer, sizeof(buffer), "%T", "Menu_Name", client, name);
-    submenu.AddItem("name", buffer, ITEMDRAW_DISABLED);
+    submenu.AddItem(name, buffer, ITEMDRAW_DISABLED);   // info 存原始名称，供回调读取
 
     char sPhrase[256];
     obj._sDescription.ToCharArray(sPhrase, sizeof(sPhrase));
@@ -287,9 +287,13 @@ void ShowSelectedObjectiveMenu(int client, const char[] info, const char[] name)
     Format(buffer, sizeof(buffer), "%T", "Menu_IsEndObjective", client, isend ? "Yes" : "No", client);
     submenu.AddItem("is_end", buffer, ITEMDRAW_DISABLED);
 
-    obj._sObjectiveBoundaryName.ToCharArray(buffer, sizeof(buffer));
-    Format(buffer, sizeof(buffer), "%T", "Menu_ObjectiveBoundaryName", client, buffer);
-    submenu.AddItem("boundary", buffer, ITEMDRAW_DISABLED);
+    Stringt boundary_name = obj._sObjectiveBoundaryName;
+    if (!boundary_name.IsNull())
+    {
+        boundary_name.ToCharArray(buffer, sizeof(buffer));
+        Format(buffer, sizeof(buffer), "%T", "Menu_ObjectiveBoundaryName", client, buffer);
+        submenu.AddItem("boundary", buffer, ITEMDRAW_DISABLED);
+    }
 
     ObjectiveBoundary boundary = obj.GetObjectiveBoundary();
     if (!boundary.IsNull())
@@ -317,6 +321,7 @@ void ShowSelectedObjectiveMenu(int client, const char[] info, const char[] name)
         submenu.AddItem("control_boundary", buffer, IsClientAdmin(client, ADMFLAG_ROOT) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
     }
 
+    submenu.AddItem("obj", "", ITEMDRAW_IGNORE);    // 末尾固定标记：普通目标，供回调识别来源
     submenu.ExitBackButton = true;
     submenu.Display(client, MENU_TIME_FOREVER);
 }
@@ -354,7 +359,7 @@ void ShowSelectedAntiObjectiveMenu(int client, const char[] info, const char[] n
     submenu.SetTitle("%T", "Menu_SelectAntiObjectiveDetails", client);
 
     Format(buffer, sizeof(buffer), "%T", "Menu_Name", client, name);
-    submenu.AddItem("name", buffer, ITEMDRAW_DISABLED);
+    submenu.AddItem(name, buffer, ITEMDRAW_DISABLED);   // info 存原始名称，供回调读取
 
     Stringt desc = obj._sDescription;
     if (!desc.IsNull())
@@ -366,7 +371,7 @@ void ShowSelectedAntiObjectiveMenu(int client, const char[] info, const char[] n
     }
     else
     {
-        submenu.AddItem("anti", "", ITEMDRAW_IGNORE);
+        submenu.AddItem("desc", "", ITEMDRAW_IGNORE);
     }
 
     Format(buffer, sizeof(buffer), "%T", "Menu_ObjectiveId", client, id);
@@ -383,14 +388,10 @@ void ShowSelectedAntiObjectiveMenu(int client, const char[] info, const char[] n
     Format(buffer, sizeof(buffer), "%T", "Menu_EntityCount", client, entity_count);
     submenu.AddItem("entity_count", buffer, ITEMDRAW_DISABLED);
 
-    obj._sObjectiveBoundaryName.ToCharArray(buffer, sizeof(buffer));
-    Format(buffer, sizeof(buffer), "%T", "Menu_ObjectiveBoundaryName", client, buffer);
-    submenu.AddItem("boundary", buffer, ITEMDRAW_DISABLED);
-
     Stringt boundary_name = obj._sObjectiveBoundaryName;
     if (!boundary_name.IsNull())
     {
-        obj._sObjectiveBoundaryName.ToCharArray(buffer, sizeof(buffer));
+        boundary_name.ToCharArray(buffer, sizeof(buffer));
         Format(buffer, sizeof(buffer), "%T", "Menu_ObjectiveBoundaryName", client, buffer);
         submenu.AddItem("boundary", buffer, ITEMDRAW_DISABLED);
     }
@@ -418,6 +419,7 @@ void ShowSelectedAntiObjectiveMenu(int client, const char[] info, const char[] n
         submenu.AddItem("control_boundary", buffer, IsClientAdmin(client, ADMFLAG_ROOT) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
     }
 
+    submenu.AddItem("anti", "", ITEMDRAW_IGNORE);   // 末尾固定标记：反目标，供回调识别来源
     submenu.ExitBackButton = true;
     submenu.Display(client, MENU_TIME_FOREVER);
 }
@@ -432,9 +434,9 @@ void SelectedObjectiveMenuHandler(Menu menu, MenuAction action, int client, int 
             menu.GetItem(item, info, sizeof(info));
 
             char anti[8];
-            menu.GetItem(1, anti, sizeof(anti));
+            menu.GetItem(menu.ItemCount - 1, anti, sizeof(anti));   // 末尾固定项是类型标记
 
-            if (item == 1 && strcmp(info, "anti") != 0)
+            if (item == 1)
             {
                 char mapname[64];
                 GetCurrentMap(mapname, sizeof(mapname));
@@ -475,6 +477,7 @@ void SelectedObjectiveMenuHandler(Menu menu, MenuAction action, int client, int 
                                 submenu.AddItem("desc", value, ITEMDRAW_DISABLED);
                                 submenu.AddItem(id, "", ITEMDRAW_IGNORE);
                                 submenu.AddItem(name, "", ITEMDRAW_IGNORE);
+                                submenu.AddItem(anti, "", ITEMDRAW_IGNORE);    // 末尾固定标记
                                 submenu.ExitBackButton = true;
                                 submenu.Display(client, MENU_TIME_FOREVER);
                             }
@@ -503,6 +506,7 @@ void SelectedObjectiveMenuHandler(Menu menu, MenuAction action, int client, int 
                     submenu.AddItem("desc", info, ITEMDRAW_DISABLED);
                     submenu.AddItem(id, "", ITEMDRAW_IGNORE);
                     submenu.AddItem(name, "", ITEMDRAW_IGNORE);
+                    submenu.AddItem(anti, "", ITEMDRAW_IGNORE);    // 末尾固定标记
                     submenu.ExitBackButton = true;
                     submenu.Display(client, MENU_TIME_FOREVER);
                 }
@@ -640,13 +644,9 @@ void SelectedObjectiveMenuHandler(Menu menu, MenuAction action, int client, int 
                     Stringt name = entities.Get(i - 1);
                     name.ToCharArray(buffer, sizeof(buffer));
 
-                    int entity = obj.GetEntity(i - 1);
+                    int entity = FindEntityByTargetName(-1, buffer);
                     if (!IsValidEntity(entity))
-                    {
-                        entity = FindEntityByTargetName(buffer);
-                        if (!IsValidEntity(entity))
-                            continue;
-                    }
+                        continue;
 
                     float vecOrigin[3];
                     char classname[64];
@@ -790,7 +790,7 @@ void SelectedObjectiveMenuHandler(Menu menu, MenuAction action, int client, int 
                 return;
 
             char anti[8];
-            menu.GetItem(1, anti, sizeof(anti));
+            menu.GetItem(menu.ItemCount - 1, anti, sizeof(anti));   // 末尾固定项是类型标记
 
             if (strcmp(anti, "anti") != 0)
             {
@@ -935,10 +935,19 @@ void DummyHandler3(Menu menu, MenuAction action, int client, int item)
             if (item == MenuCancel_Exit)
                 return;
 
-            char name[256], id[8];
+            char name[256], id[8], anti[8];
             menu.GetItem(1, id, sizeof(id));
             menu.GetItem(2, name, sizeof(name));
-            ShowSelectedObjectiveMenu(client, id, name);
+            menu.GetItem(menu.ItemCount - 1, anti, sizeof(anti));   // 末尾固定项是类型标记
+
+            if (strcmp(anti, "anti") != 0)
+            {
+                ShowSelectedObjectiveMenu(client, id, name);
+            }
+            else
+            {
+                ShowSelectedAntiObjectiveMenu(client, id, name);
+            }
         }
             
         case MenuAction_End:

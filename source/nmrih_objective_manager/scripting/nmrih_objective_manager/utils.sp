@@ -280,20 +280,193 @@ stock bool IsClientAdmin(int client, int flag = ADMFLAG_GENERIC)
 	return (GetUserAdmin(client) != INVALID_ADMIN_ID && flags != 0 && flags & flag != 0);
 }
 
-stock int FindEntityByTargetName(const char[] targetname)
-{
-    int ent = -1;
-    while ((ent = FindEntityByClassname(ent, "*")) != -1)
-    {
-        char m_iName[64];
-        GetEntPropString(ent, Prop_Data, "m_iName", m_iName, sizeof(m_iName));
-        //PrintToServer("Found: %s, %s, %d", targetname, m_iName, ent);
-        if (StrEqual(targetname, m_iName))
-        {
-            //PrintToServer("Found: %s, %d", targetname, ent);
-            return ent;
-        }
-    }
 
-    return -1;
+/**
+ * Finds an entity with a given name.
+ *
+ * @param startEntity       Last entity found, -1 to start a new iteration.
+ * @param szName            Name to search for.
+ * @param searchingEntity   Entity performing the search.
+ * @param activator         Activator entity if this was called from an input handler or Use handler.
+ * @param caller            Caller entity.
+ * @param plugin            Handle of the plugin that contains the filter function.
+ *                          If null, defaults to the calling plugin.
+ * @param filter            Filter entity list searches.
+ *
+ * @return                  Entity index if found, otherwise -1.
+ */
+stock int FindEntityByTargetName(int startEntity, const char[] name, int searchingEntity=-1, int activator=-1, int caller=-1, Handle plugin=null, Function filter=INVALID_FUNCTION)
+{
+	// ref: https://github.com/alliedmodders/hl2sdk/blob/7c5bfe038ec70f11814b5d15c4ca9b6403e97b05/game/server/entitylist.cpp#L578
+	// if ( !szName || szName[0] == 0 )
+	if (!name[0])
+	{
+		// return NULL;
+		return -1;
+	}
+
+	// if ( szName[0] == '!' )
+	if (name[0] == '!')
+	{
+		// if (pStartEntity == NULL)
+		if (startEntity == -1)
+		{
+			// return CGlobalEntityList::FindEntityProcedural(name, searchingEntity, activator, caller)
+
+			// if ( FStrEq( pName, "player" ) )
+			if (StrEqual(name, "!player", false))
+			{
+				// return (CBaseEntity *)UTIL_PlayerByIndex( 1 );
+				return IsClientInGame(1) ? 1 : -1;
+			}
+
+			// else if ( FStrEq( pName, "pvsplayer" ) )
+			if (StrEqual(name, "!pvsplayer", false))
+			{
+				// else
+				if (searchingEntity == -1 && activator == -1)
+				{
+					// return (CBaseEntity *)UTIL_PlayerByIndex( 1 );
+					return IsClientInGame(1) ? 1 : -1;
+				}
+
+				// if ( pSearchingEntity )
+				// else if ( pActivator )
+				int ent = searchingEntity;
+				if (ent == -1)
+					ent = activator;
+
+				// return CBaseEntity::Instance( UTIL_FindClientInPVS( pSearchingEntity->edict() ) );
+				// return CBaseEntity::Instance( UTIL_FindClientInPVS( pActivator->edict() ) );
+				if (!IsValidEntity(ent))
+					return -1;
+
+				float origin[3];
+				if (HasEntProp(ent, Prop_Send, "m_vecOrigin"))
+					GetEntPropVector(ent, Prop_Send, "m_vecOrigin", origin);
+				else if (HasEntProp(ent, Prop_Data, "m_vecOrigin"))
+					GetEntPropVector(ent, Prop_Data, "m_vecOrigin", origin);
+				else
+					return -1;
+
+				// Find clients potentially visible from the source entity.
+				int clients[MAXPLAYERS];
+				int count = GetClientsInRange(origin, RangeType_Visibility, clients, sizeof(clients));
+				if (count > 0)
+					return clients[0];
+
+				return -1;
+			}
+
+			// else if ( FStrEq( pName, "activator" ) )
+			if (StrEqual(name, "!activator", false))
+			{
+				// return pActivator;
+				return IsValidEntity(activator) ? activator : -1;
+			}
+
+			// else if ( FStrEq( pName, "caller" ) )
+			if (StrEqual(name, "!caller", false))
+			{
+				// return pCaller;
+				return IsValidEntity(caller) ? caller : -1;
+			}
+
+			// else if ( FStrEq( pName, "picker" ) )
+			if (StrEqual(name, "!picker", false))
+			{
+				// return FindPickerEntity( UTIL_PlayerByIndex(1) );
+				if (!IsClientInGame(1))
+					return -1;
+
+				int entity = GetClientAimTarget(1, false);
+				return entity != -1 && IsValidEntity(entity) ? entity : -1;
+			}
+
+			// else if ( FStrEq( pName, "self" ) )
+			if (StrEqual(name, "!self", false))
+			{
+				// return pSearchingEntity;
+				return IsValidEntity(searchingEntity) ? searchingEntity : -1;
+			}
+
+			// Warning( "Invalid entity search name %s\n", szName );
+		}
+
+		// return NULL;
+		return -1;
+	}
+
+	// const CEntInfo *pInfo = pStartEntity ? GetEntInfoPtr( pStartEntity->GetRefEHandle() )->m_pNext : FirstEntInfo();
+	int ent = startEntity;
+	if (ent != -1)
+	{
+		ent = EntRefToEntIndex(startEntity);
+		if (!IsValidEntity(ent))
+			return -1;
+	}
+
+	// for ( ;pInfo; pInfo = pInfo->m_pNext )
+	while ((ent = FindEntityByClassname(ent, "*")) != -1)
+	{
+		// if ( !ent )
+		if (!IsValidEntity(ent))
+			continue;
+
+		// if ( !ent->m_iName )
+		if (!HasEntProp(ent, Prop_Data, "m_iName"))
+			continue;
+
+		char m_iName[64];
+		GetEntPropString(ent, Prop_Data, "m_iName", m_iName, sizeof(m_iName));
+
+		// ent->NameMatches( szName )
+		bool matched = false;
+		for (int i = 0; ; i++)
+		{
+			if (name[i] == '*')
+			{
+				matched = true;
+				break;
+			}
+
+			if (name[i] == '\0')
+			{
+				matched = (m_iName[i] == '\0');
+				break;
+			}
+
+			if (m_iName[i] == '\0')
+			{
+				matched = false;
+				break;
+			}
+
+			if (CharToUpper(m_iName[i]) != CharToUpper(name[i]))
+			{
+				matched = false;
+				break;
+			}
+		}
+
+		// if ( ent->NameMatches( szName ) )
+		if (matched)
+		{
+			// if ( pFilter && !pFilter->ShouldFindEntity(ent) )
+			if (filter != INVALID_FUNCTION)
+			{
+				bool result = false;
+				Call_StartFunction(plugin, filter);
+				Call_PushCell(ent);
+				if (Call_Finish(result) != SP_ERROR_NONE)
+					ThrowError("Failed to call FindEntityByTargetName filter function.");
+
+				if (!result)
+					continue;
+			}
+			return ent;
+		}
+	}
+
+	return -1;
 }
