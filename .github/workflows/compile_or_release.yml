@@ -78,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sm_version: ["1.12", "1.13.7295"]
+        sm_version: ["1.12", "1.13"]
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
