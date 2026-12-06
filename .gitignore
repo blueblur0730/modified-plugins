@@ -8,3 +8,6 @@
 **/__pycache__
 build/
 build.ninja
+
+# Local scratch space for agents/tools (never part of the build)
+.scratch/

@@ -103,6 +103,19 @@ jobs:
           # 该分支会从 GitHub Releases 拉取构建信息，带上 token 避免 API 限流
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      # Includes come exclusively from the personal_sourcepawn_library_env
+      # submodule.  Removing SourceMod's own include/ turns any stale
+      # "#include <sourcemod>" that still resolves to the SDK into a hard
+      # failure instead of a silently different build.
+      - name: Drop the bundled SourceMod includes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$scriptingPath/include"
+          rm -rf "$scriptingPath/include"
+          test ! -e "$scriptingPath/include"
+          test -f personal_sourcepawn_library_env/sourcemod.inc
+
       - name: Configure and Build
         run: |
           python3 configure.py --spcomp-dir "$scriptingPath"

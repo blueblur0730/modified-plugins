@@ -34,18 +34,80 @@ parser = argparse.ArgumentParser('Configures the project.')
 parser.add_argument('--spcomp-dir', type = str,
 		help = 'Directory with the SourcePawn compiler.  Will check PATH if not specified.')
 
+parser.add_argument('--compiler', choices = [ 'auto', 'sp2', 'legacy' ], default = 'auto',
+		help = 'Which compiler to use: sp2 (spcomp), legacy (oldspcomp), '
+			+ 'or auto to detect it.  Defaults to auto.')
+
 parser.add_argument('--no-source', action = 'store_true', default = False, 
 					help = 'Do not copy the source file into the build result.')
 
 args = parser.parse_args()
 
+def find_compiler(role):
+	"""Locate a compiler binary for the requested role, or None."""
+	if role == 'sp2' and args.spcomp_dir:
+		# setup-sp keeps the real SP2 compiler under a suffixed name.
+		for path in sorted(glob.glob(os.path.join(args.spcomp_dir, 'spcomp*_sourcepawn2*'))):
+			if os.path.isfile(path):
+				return path
+	names = {
+		'sp2': [ 'spcomp64', 'spcomp' ],
+		'legacy': [ 'oldspcomp64', 'oldspcomp' ],
+	}[role]
+	if 'x86_64' not in platform.machine():
+		names = [ name for name in names if not name.endswith('64') ]
+	for name in names:
+		path = shutil.which(name, path = args.spcomp_dir)
+		if path:
+			return path
+	return None
+
+
+def compiler_role(spcomp):
+	"""Tell the SP2 compiler apart from the bundled legacy (oldspcomp) one.
+
+	The legacy compiler shipped with SM 1.13 reports a two-part version
+	(`SourcePawn Compiler 1.13`), while the SP2 compiler reports the full
+	git build (`SourcePawn Compiler 1.13.0.7499`).  setup-sp also installs
+	the legacy compiler *as* `spcomp` and keeps the SP2 one as
+	`spcomp_sourcepawn2`, so the sibling file is checked as well.
+	"""
+	if 'oldspcomp' in os.path.basename(spcomp).lower():
+		return 'legacy'
+	if glob.glob(os.path.join(os.path.dirname(spcomp), 'spcomp*_sourcepawn2*')):
+		return 'legacy'
+	version = misc.spcomp_util.extract_version(spcomp)
+	if len(version) <= 2:
+		return 'legacy'
+	return 'sp2'
+
+
 print("""Checking for SourcePawn compiler...""")
-spcomp = shutil.which('spcomp', path = args.spcomp_dir)
-if 'x86_64' in platform.machine():
-	# Use 64-bit spcomp if architecture supports it
-	spcomp = shutil.which('spcomp64', path = args.spcomp_dir) or spcomp
+if args.compiler == 'auto':
+	# Keep the historical lookup order: 64-bit compiler first.
+	spcomp = find_compiler('sp2') or find_compiler('legacy')
+else:
+	spcomp = find_compiler(args.compiler)
+	if not spcomp and args.compiler == 'legacy':
+		# setup-sp installs the legacy compiler as plain `spcomp`.
+		spcomp = find_compiler('sp2')
+	if not spcomp and args.compiler == 'sp2':
+		spcomp = find_compiler('legacy')
 if not spcomp:
-	raise FileNotFoundError('Could not find SourcePawn compiler.')
+	raise FileNotFoundError(
+		'Could not find SourcePawn compiler'
+		+ (' for the {} profile.'.format(args.compiler) if args.compiler != 'auto' else '.'))
+
+detected_role = compiler_role(spcomp)
+if args.compiler != 'auto' and args.compiler != detected_role:
+	raise ValueError(
+		'Requested the {} compiler but {} looks like the {} one.'.format(
+			args.compiler, spcomp, detected_role))
+
+compiler_version = misc.spcomp_util.extract_version(spcomp)
+version_string = '.'.join(map(str, compiler_version))
+print('Found SourcePawn compiler', version_string,
+	'(' + detected_role + ') at', os.path.abspath(spcomp))
 
 # required version of spcomp (presumably pinned to SM version)
 # spcomp_min_version = (1, 12)
@@ -74,10 +136,20 @@ with contextlib.closing(ninja_syntax.Writer(open('build.ninja', 'wt'))) as build
 		'root': '.',
 		'builddir': 'build',
 		'spcomp': spcomp,
+		'compiler_role': detected_role,
+		'compiler_version': version_string,
 		'spcflags': [ '-i ${root}', '-h', '-v0' ],
 	}
 	
 	vars['spcflags'] += ('-i {}'.format(d) for d in include_dirs)
+
+	# SourceMod's own include/ directory is intentionally absent from the CI
+	# toolchain: includes must resolve from personal_sourcepawn_library_env.
+
+	# personal_sourcepawn_library_env gates its SourcePawn 2 helpers (e.g. the
+	# float operator overloads) on __sourcepawn2__.  No SM compiler defines it,
+	# and both compilers must skip those declarations, so define it explicitly.
+	vars['spcflags'] += [ '__sourcepawn2__=', '__sourcepawn2=' ]
 	
 	for key, value in vars.items():
 		build.variable(key, value)
