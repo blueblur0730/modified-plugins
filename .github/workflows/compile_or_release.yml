@@ -96,10 +96,12 @@ jobs:
       - name: Set up NinjaBuild
         run: sudo apt-get update && sudo apt-get install -y ninja-build
 
-      - uses: rumblefrog/setup-sp@master
+      - uses: rumblefrog/setup-sp@copilot/fix-sourcepawn-compatibility
         name: Install SourcePawn Compiler
         with:
           version: ${{ matrix.sm_version }}
+          # 该分支会从 GitHub Releases 拉取构建信息，带上 token 避免 API 限流
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Configure and Build
         run: |
