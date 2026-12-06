@@ -102,6 +102,9 @@ jobs:
           version: ${{ matrix.sm_version }}
           # 该分支会从 GitHub Releases 拉取构建信息，带上 token 避免 API 限流
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          # We delete the bundled includes ourselves, so the linux proxy script has
+          # nothing to add; without it `spcomp` stays a real ELF that tools can exec.
+          no-spcomp-proxy: true
 
       # Includes come exclusively from the personal_sourcepawn_library_env
       # submodule.  Removing SourceMod's own include/ turns any stale

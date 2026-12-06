@@ -47,12 +47,17 @@ def find_compiler(role):
 	"""Locate a compiler binary for the requested role, or None."""
 	if role == 'sp2' and args.spcomp_dir:
 		# setup-sp keeps the real SP2 compiler under a suffixed name.
-		for path in sorted(glob.glob(os.path.join(args.spcomp_dir, 'spcomp*_sourcepawn2*'))):
+		candidates = sorted(glob.glob(os.path.join(args.spcomp_dir, 'spcomp*_sourcepawn2*')))
+		if sys.maxsize > 2 ** 32:
+			# Prefer the 64-bit build (spcomp64_sourcepawn2) over the 32-bit one.
+			candidates.sort(key = lambda p: '64' not in os.path.basename(p))
+		for path in candidates:
 			if os.path.isfile(path):
 				return path
 	names = {
 		'sp2': [ 'spcomp64', 'spcomp' ],
-		'legacy': [ 'oldspcomp64', 'oldspcomp' ],
+		# setup-sp installs the legacy compiler as plain `spcomp`/`spcomp64`.
+		'legacy': [ 'oldspcomp64', 'oldspcomp', 'spcomp64', 'spcomp' ],
 	}[role]
 	if 'x86_64' not in platform.machine():
 		names = [ name for name in names if not name.endswith('64') ]
@@ -61,6 +66,21 @@ def find_compiler(role):
 		if path:
 			return path
 	return None
+
+
+def probe_binary(spcomp):
+	"""Return a binary that subprocess can exec directly.
+
+	setup-sp's linux proxy replaces `spcomp`/`spcomp64` with a shell script, and
+	execve() rejects that wrapper (OSError: [Errno 8] Exec format error).  The
+	real ELF is kept beside it as `*_original`.
+	"""
+	directory = os.path.dirname(spcomp) or '.'
+	for name in ( 'spcomp64_original', 'spcomp_original' ):
+		candidate = os.path.join(directory, name)
+		if os.path.isfile(candidate):
+			return candidate
+	return spcomp
 
 
 def compiler_role(spcomp):
@@ -72,12 +92,16 @@ def compiler_role(spcomp):
 	the legacy compiler *as* `spcomp` and keeps the SP2 one as
 	`spcomp_sourcepawn2`, so the sibling file is checked as well.
 	"""
-	if 'oldspcomp' in os.path.basename(spcomp).lower():
+	base = os.path.basename(spcomp).lower()
+	if 'oldspcomp' in base:
 		return 'legacy'
-	if glob.glob(os.path.join(os.path.dirname(spcomp), 'spcomp*_sourcepawn2*')):
-		return 'legacy'
-	version = misc.spcomp_util.extract_version(spcomp)
-	if len(version) <= 2:
+	# The suffixed file *is* the SP2 compiler; only a plain `spcomp`/`spcomp64`
+	# next to it means setup-sp installed the legacy one under that name.
+	if '_sourcepawn2' not in base:
+		if glob.glob(os.path.join(os.path.dirname(spcomp), 'spcomp*_sourcepawn2*')):
+			return 'legacy'
+	version = misc.spcomp_util.extract_version(probe_binary(spcomp))
+	if version is not None and len(version) <= 2:
 		return 'legacy'
 	return 'sp2'
 
@@ -88,11 +112,6 @@ if args.compiler == 'auto':
 	spcomp = find_compiler('sp2') or find_compiler('legacy')
 else:
 	spcomp = find_compiler(args.compiler)
-	if not spcomp and args.compiler == 'legacy':
-		# setup-sp installs the legacy compiler as plain `spcomp`.
-		spcomp = find_compiler('sp2')
-	if not spcomp and args.compiler == 'sp2':
-		spcomp = find_compiler('legacy')
 if not spcomp:
 	raise FileNotFoundError(
 		'Could not find SourcePawn compiler'
@@ -104,8 +123,8 @@ if args.compiler != 'auto' and args.compiler != detected_role:
 		'Requested the {} compiler but {} looks like the {} one.'.format(
 			args.compiler, spcomp, detected_role))
 
-compiler_version = misc.spcomp_util.extract_version(spcomp)
-version_string = '.'.join(map(str, compiler_version))
+compiler_version = misc.spcomp_util.extract_version(probe_binary(spcomp)) or ()
+version_string = '.'.join(map(str, compiler_version)) if compiler_version else 'unknown'
 print('Found SourcePawn compiler', version_string,
 	'(' + detected_role + ') at', os.path.abspath(spcomp))
 
